@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react"
 import { createSeedData } from "../data/seed"
 import { AttendanceContext } from "./AttendanceStore"
 
-const STORAGE_KEY = "northstar-attendance-demo-v1"
+const STORAGE_KEY = "uet-attendance-demo-v2"
 
 export function AttendanceProvider({ children }) {
   const [data, setData] = useState(null)

@@ -32,7 +32,7 @@ export function ExportActions({ rows, filename, columns }) {
 }
 
 export function ResetButton({ onReset }) {
-  return <button type="button" className="button button-quiet button-small" onClick={() => { if (window.confirm("Reset all demo changes and restore the original sample data?")) onReset() }}><RotateCcw size={14} />Reset demo data</button>
+  return <button type="button" className="button button-quiet button-small" onClick={() => { if (window.confirm("Reset demo changes and load the UET Version 2 sample data?")) onReset() }}><RotateCcw size={14} />Reset demo data</button>
 }
 
 export function SelectField({ label, value, onChange, options, id }) {
