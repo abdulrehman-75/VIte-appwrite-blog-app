@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react"
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
+import { useToast } from "../components/ToastContext"
 import { BookOpen, UsersRound } from "lucide-react"
 import { useAttendance } from "../attendance/useAttendance"
 import { attendanceRate, formatDate, getCourse, getUser } from "../attendance/helpers"
@@ -45,6 +46,7 @@ export function AdminOverview() {
 
 export function AdminManage() {
   const { data, setData, currentUser } = useAttendance()
+  const showToast = useToast()
   const [userName, setUserName] = useState("")
   const [userEmail, setUserEmail] = useState("")
   const [userRole, setUserRole] = useState("student")
@@ -52,42 +54,41 @@ export function AdminManage() {
   const [courseName, setCourseName] = useState("")
   const [teacherId, setTeacherId] = useState(data.users.find((user) => user.role === "teacher")?.id || "")
   const [selectedStudents, setSelectedStudents] = useState([])
-  const [notice, setNotice] = useState("")
   const teachers = data.users.filter((user) => user.role === "teacher")
   const students = data.users.filter((user) => user.role === "student")
   const addUser = (event) => {
     event.preventDefault()
     const email = userEmail.trim().toLowerCase()
-    if (data.users.some((user) => user.email.toLowerCase() === email)) { setNotice("An account with that email already exists."); return }
+    if (data.users.some((user) => user.email.toLowerCase() === email)) { showToast("An account with that email already exists.", "warning"); return }
     const id = `${userRole === "student" ? "s" : "t"}-${Date.now()}`
     const user = { id, name: userName.trim(), email, role: userRole, ...(userRole === "student" ? { studentNumber: `ST-${String(Date.now()).slice(-4)}` } : {}), courseIds: [] }
     setData((current) => ({ ...current, users: [...current.users, user], audit: [{ id: `a-${Date.now()}`, date: new Date().toISOString(), actorId: currentUser.id, action: "Added user", detail: `${user.name} · ${user.role}` }, ...current.audit] }))
-    setUserName(""); setUserEmail(""); setNotice(`${user.name} was added.`)
+    setUserName(""); setUserEmail(""); showToast(`${user.name} was added.`)
   }
   const addCourse = (event) => {
     event.preventDefault()
     const code = courseCode.trim().toUpperCase()
-    if (data.courses.some((course) => course.code.toLowerCase() === code.toLowerCase())) { setNotice("That course code is already in use."); return }
+    if (data.courses.some((course) => course.code.toLowerCase() === code.toLowerCase())) { showToast("That course code is already in use.", "warning"); return }
     const id = `c-${Date.now()}`
     const course = { id, code, name: courseName.trim(), teacherId, studentIds: selectedStudents }
     setData((current) => ({ ...current, courses: [...current.courses, course], users: current.users.map((user) => user.id === teacherId ? { ...user, courseIds: [...new Set([...user.courseIds, id])] } : user), audit: [{ id: `a-${Date.now()}`, date: new Date().toISOString(), actorId: currentUser.id, action: "Added course", detail: `${course.code} · ${course.name}` }, ...current.audit] }))
-    setCourseCode(""); setCourseName(""); setSelectedStudents([]); setNotice(`${course.code} was added.`)
+    setCourseCode(""); setCourseName(""); setSelectedStudents([]); showToast(`${course.code} was added.`)
   }
   const removeUser = (user) => {
     if (!window.confirm(`Remove ${user.name} and their related demo records?`)) return
     const ownedCourseIds = user.role === "teacher" ? data.courses.filter((course) => course.teacherId === user.id).map((course) => course.id) : []
     const removedCourseIds = new Set(ownedCourseIds)
     setData((current) => ({ ...current, users: current.users.filter((item) => item.id !== user.id).map((item) => ({ ...item, courseIds: item.courseIds.filter((id) => !removedCourseIds.has(id) && id !== user.id) })), courses: current.courses.filter((course) => !removedCourseIds.has(course.id)).map((course) => ({ ...course, studentIds: course.studentIds.filter((id) => id !== user.id) })), records: current.records.filter((record) => record.studentId !== user.id && !removedCourseIds.has(record.courseId)), requests: current.requests.filter((request) => request.studentId !== user.id && !removedCourseIds.has(request.courseId)), audit: [{ id: `a-${Date.now()}`, date: new Date().toISOString(), actorId: currentUser.id, action: "Removed user", detail: `${user.name} · ${user.role}` }, ...current.audit] }))
-    setNotice(`${user.name} and related demo records were removed.`)
+    showToast(`${user.name} and related demo records were removed.`, "danger")
   }
   const removeCourse = (course) => {
     if (!window.confirm(`Remove ${course.code} and its attendance records?`)) return
     setData((current) => ({ ...current, courses: current.courses.filter((item) => item.id !== course.id), users: current.users.map((user) => ({ ...user, courseIds: user.courseIds.filter((id) => id !== course.id) })), records: current.records.filter((record) => record.courseId !== course.id), requests: current.requests.filter((request) => request.courseId !== course.id), audit: [{ id: `a-${Date.now()}`, date: new Date().toISOString(), actorId: currentUser.id, action: "Removed course", detail: `${course.code} · ${course.name}` }, ...current.audit] }))
-    setNotice(`${course.code} and its records were removed.`)
+    showToast(`${course.code} and its records were removed.`, "danger")
   }
   const toggleStudent = (id) => setSelectedStudents((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id])
 
-  return <><PageHeading eyebrow="Administrator workspace" title="Users & courses" description="Manage demo accounts, instructors, class rosters, and courses." />{notice && <div className="notice" role="status">{notice}</div>}
+  return <><PageHeading eyebrow="Administrator workspace" title="Users & courses" description="Manage demo accounts, instructors, class rosters, and courses." />
     <div className="two-column"><Panel title="Add a user" description="Create a sample student or teacher account."><form className="stack" onSubmit={addUser}><TextField id="new-user-name" label="Full name" value={userName} onChange={setUserName} required placeholder="e.g. Taylor Reed" /><TextField id="new-user-email" label="Email address" type="email" value={userEmail} onChange={setUserEmail} required placeholder="name@uet.edu" /><SelectField id="new-user-role" label="Role" value={userRole} onChange={setUserRole} options={[{ value: "student", label: "Student" }, { value: "teacher", label: "Teacher" }]} /><button type="submit" className="button">Add user</button></form></Panel>
       <Panel title="Add a course" description="Assign a teacher and optionally enroll students.">{teachers.length ? <form className="stack" onSubmit={addCourse}><div className="inline-form"><TextField id="course-code" label="Course code" value={courseCode} onChange={setCourseCode} required placeholder="e.g. ENG 210" /><TextField id="course-name" label="Course name" value={courseName} onChange={setCourseName} required placeholder="e.g. Writing Workshop" /></div><SelectField id="course-teacher" label="Teacher" value={teacherId} onChange={setTeacherId} options={teachers.map((teacher) => ({ value: teacher.id, label: teacher.name }))} /><fieldset className="student-picker"><legend>Enroll students (optional)</legend><div className="student-picker-list">{students.map((student) => <label key={student.id} className="check-option"><input type="checkbox" checked={selectedStudents.includes(student.id)} onChange={() => toggleStudent(student.id)} /><span>{student.name}</span></label>)}</div></fieldset><button type="submit" className="button">Add course</button></form> : <EmptyState title="Add a teacher first">A course needs an assigned teacher.</EmptyState>}</Panel></div>
     <Panel title="Users" description={`${data.users.length} accounts`}><div className="table-wrap"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Courses</th><th>Action</th></tr></thead><tbody>{data.users.map((user) => <tr key={user.id}><td className="primary-cell">{user.name}<div className="secondary-cell">{user.studentNumber || user.id}</div></td><td>{user.email}</td><td><span className="role-tag">{user.role}</span></td><td>{user.role === "student" ? data.courses.filter((course) => course.studentIds.includes(user.id)).length : user.role === "teacher" ? data.courses.filter((course) => course.teacherId === user.id).length : "—"}</td><td>{user.id !== currentUser.id && user.role !== "admin" && <button type="button" className="button button-secondary button-small" onClick={() => removeUser(user)}>Remove</button>}</td></tr>)}</tbody></table></div></Panel>

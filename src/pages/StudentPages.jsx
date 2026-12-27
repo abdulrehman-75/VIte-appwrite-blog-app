@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
+import { useToast } from "../components/ToastContext"
 import { ClipboardCheck, CalendarDays, CircleAlert, Plus } from "lucide-react"
 import { useAttendance } from "../attendance/useAttendance"
 import { attendanceRate, formatDate, getCourse, statusCounts } from "../attendance/helpers"
@@ -58,6 +59,7 @@ export function StudentHistory() {
 
 export function StudentCorrections() {
   const { data, setData, currentUser } = useAttendance()
+  const showToast = useToast()
   const courses = data.courses.filter((course) => currentUser.courseIds.includes(course.id))
   const dates = [...new Set(data.records.filter((record) => record.studentId === currentUser.id).map((record) => record.date))].sort((a, b) => b.localeCompare(a))
   const [courseId, setCourseId] = useState(courses[0]?.id || "")
@@ -65,7 +67,6 @@ export function StudentCorrections() {
   const [date, setDate] = useState(courseDates[0] || "")
   const [requestedStatus, setRequestedStatus] = useState("Present")
   const [reason, setReason] = useState("")
-  const [notice, setNotice] = useState("")
   const requestList = data.requests.filter((request) => request.studentId === currentUser.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt))
   const sourceRecord = data.records.find((record) => record.studentId === currentUser.id && record.courseId === courseId && record.date === date)
   const handleCourse = (nextCourseId) => {
@@ -79,7 +80,7 @@ export function StudentCorrections() {
     const request = { id: `r-${Date.now()}`, studentId: currentUser.id, courseId, date, requestedStatus, reason: reason.trim(), status: "Pending", createdAt: new Date().toISOString().slice(0, 10) }
     setData((current) => ({ ...current, requests: [request, ...current.requests], audit: [{ id: `a-${Date.now()}`, date: new Date().toISOString(), actorId: currentUser.id, action: "Created correction request", detail: `${currentUser.name} · ${getCourse(current, courseId)?.name} · ${date}` }, ...current.audit] }))
     setReason("")
-    setNotice("Your correction request was submitted for teacher review.")
+    showToast("Your correction request was submitted for teacher review.")
   }
 
   return <>
@@ -89,7 +90,6 @@ export function StudentCorrections() {
         {sourceRecord && <div className="current-status">Current status <StatusBadge status={sourceRecord.status} /></div>}
         <SelectField id="request-status" label="Requested status" value={requestedStatus} onChange={setRequestedStatus} options={["Present", "Late", "Absent"].map((value) => ({ value, label: value }))} />
         <label className="field" htmlFor="request-reason"><span>Reason for request</span><textarea id="request-reason" value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Share the details the teacher should consider…" required minLength={8} /></label>
-        {notice && <div className="notice" role="status">{notice}</div>}
         <button className="button" type="submit" disabled={!sourceRecord || reason.trim().length < 8}>Submit request</button>
       </form> : <EmptyState title="No records available">You need an attendance record before you can request a correction.</EmptyState>}
     </Panel><Panel title="Your requests" description="Track review status and teacher decisions.">{requestList.length ? requestList.map((request) => <div className="request-card" key={request.id}><div className="request-top"><div><strong>{getCourse(data, request.courseId)?.code} · {getCourse(data, request.courseId)?.name}</strong><div className="secondary-cell">{formatDate(request.date)} · Requested {request.requestedStatus}</div></div><StatusBadge status={request.status} /></div><p>{request.reason}</p>{request.note && <div className="subtle">Teacher note: {request.note}</div>}</div>) : <EmptyState title="No correction requests">Requests you submit will appear here.</EmptyState>}</Panel></div>

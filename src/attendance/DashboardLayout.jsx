@@ -17,7 +17,7 @@ export default function DashboardLayout() {
   const handleSignOut = () => { signOut(); navigate("/login") }
 
   return <div className="app-shell"><a className="skip-link" href="#main-content">Skip to main content</a><header className="topbar"><div className="topbar-inner">
-    <NavLink to={`/${role}/overview`} className="brand"><span className="brand-mark"><BookOpenCheck size={20} /></span><span>UET Attendance Management<small>Version 2 · University of Engineering and Technology</small></span></NavLink>
+    <NavLink to={`/${role}/overview`} className="brand"><span className="brand-mark"><BookOpenCheck size={20} /></span><span>UET Attendance Management<small>Version B · University of Engineering and Technology</small></span></NavLink>
     <nav className="top-nav" aria-label="Main navigation">{navigation[role].map((item) => { const Icon = item.icon; return <NavLink key={item.to} to={`/${role}/${item.to}`} className={({ isActive }) => isActive ? "active" : ""}><Icon size={18} aria-hidden="true" /><span>{item.label}</span></NavLink> })}</nav>
     <div className="user-tools"><span className="avatar" aria-hidden="true">{initials}</span><span><span className="user-name">{currentUser?.name}</span><span className="user-role">{role.charAt(0).toUpperCase() + role.slice(1)}</span></span><button type="button" className="button button-quiet button-small" onClick={handleSignOut} aria-label="Sign out"><LogOut size={18} /><span className="signout-text">Sign out</span></button></div>
   </div></header>

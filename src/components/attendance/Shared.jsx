@@ -1,5 +1,6 @@
 import { Download, FileText, Search, RotateCcw, Check, X, Clock3, CircleHelp, CheckCircle2, XCircle } from "lucide-react"
 import { exportCsv, exportPdf } from "../../lib/exports"
+import { useToast } from "../ToastContext"
 
 export function PageHeading({ eyebrow, title, description, action }) {
   return <div className="page-heading"><div>{eyebrow && <p className="eyebrow">{eyebrow}</p>}<h1>{title}</h1>{description && <p className="page-description">{description}</p>}</div>{action && <div className="heading-action">{action}</div>}</div>
@@ -32,7 +33,8 @@ export function ExportActions({ rows, filename, columns }) {
 }
 
 export function ResetButton({ onReset }) {
-  return <button type="button" className="button button-quiet button-small" onClick={() => { if (window.confirm("Reset demo changes and load the UET Version 2 sample data?")) onReset() }}><RotateCcw size={14} />Reset demo data</button>
+ const showToast = useToast()
+ return <button type="button" className="button button-quiet button-small" onClick={() => { if (window.confirm("Reset demo changes and load the UET Version B sample data?")) { onReset(); showToast("Demo data was reset to the Version B sample.", "danger") } }}><RotateCcw size={14} />Reset demo data</button>
 }
 
 export function SelectField({ label, value, onChange, options, id }) {
