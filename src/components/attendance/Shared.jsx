@@ -34,7 +34,7 @@ export function ExportActions({ rows, filename, columns }) {
 
 export function ResetButton({ onReset }) {
  const showToast = useToast()
- return <button type="button" className="button button-quiet button-small" onClick={() => { if (window.confirm("Reset demo changes and load the UET Version B sample data?")) { onReset(); showToast("Demo data was reset to the Version B sample.", "danger") } }}><RotateCcw size={14} />Reset demo data</button>
+ return <button type="button" className="button button-quiet button-small" onClick={() => { onReset(); showToast("Demo data was reset to the Version A sample.", "danger") }}><RotateCcw size={14} />Reset demo data</button>
 }
 
 export function SelectField({ label, value, onChange, options, id }) {

@@ -36,7 +36,6 @@ export function TeacherAttendance() {
     const next = roster.map((student) => ({ id: `${courseId}-${date}-${student.id}`, courseId, studentId: student.id, date, status: getStatus(student.id), updatedAt: timestamp, updatedBy: currentUser.id }))
     const studentIds = new Set(course.studentIds)
     const previous = data.records.filter((record) => record.courseId === courseId && record.date === date)
-    if (previous.length && !window.confirm(`Replace the saved attendance for ${course.name} on ${formatDate(date)}?`)) return
     const otherRecords = data.records.filter((record) => !(record.courseId === courseId && record.date === date && studentIds.has(record.studentId)))
     const changed = next.filter((record) => previous.find((old) => old.studentId === record.studentId)?.status !== record.status).length
     const auditEntry = { id: `a-${Date.now()}`, date: timestamp, actorId: currentUser.id, action: previous.length ? "Edited attendance" : "Saved attendance", detail: `${course.name} · ${date} · ${changed} changed` }
@@ -60,7 +59,6 @@ export function TeacherRequests() {
   const courses = data.courses.filter((course) => course.teacherId === currentUser.id)
   const requests = data.requests.filter((request) => courses.some((course) => course.id === request.courseId)).sort((a, b) => b.createdAt.localeCompare(a.createdAt))
   const updateRequest = (request, status) => {
-    if (!window.confirm(`${status} this attendance correction request?${status === "Approved" ? " The student's record will be updated." : ""}`)) return
     const timestamp = new Date().toISOString()
     const student = getUser(data, request.studentId)
     const course = getCourse(data, request.courseId)
