@@ -1,3 +1,5 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+html{min-width:320px;scroll-behavior:smooth}body{margin:0}#root{min-height:100vh}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.reset-holder{float:right}.signout-text{display:inline}@media(max-width:640px){.signout-text{display:none}.reset-holder{float:none;display:inline-flex;margin-left:6px}}

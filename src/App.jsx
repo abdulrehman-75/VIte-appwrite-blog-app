@@ -1,56 +1,32 @@
-import React, { useState, useEffect } from 'react'
-import { useDispatch } from 'react-redux'
-import './App.css'
-import authService from "./appwrite/auth"
-import {login, logout} from "./store/authSlice"
-import { Footer, Header } from './components'
-import { Outlet } from 'react-router-dom'
+import { Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom"
+import { useAttendance } from "./attendance/useAttendance"
+import DashboardLayout from "./attendance/DashboardLayout"
+import DemoLogin from "./pages/DemoLogin"
+import { StudentOverview, StudentHistory, StudentCorrections } from "./pages/StudentPages"
+import { TeacherAttendance, TeacherRequests, TeacherReport } from "./pages/TeacherPages"
+import { AdminOverview, AdminManage, AdminRecords, AdminLowAttendance, AdminAudit } from "./pages/AdminPages"
+import "./App.css"
 
-function App() {
-  const [loading, setLoading] = useState(true)
-  const dispatch = useDispatch()
-
-  useEffect(() => {
-    authService.getCurrentAccount()
-    .then((userData) => {
-      if (userData) {
-        // Fixed: Pass userData directly, not wrapped in object
-        dispatch(login(userData))
-      } else {
-        dispatch(logout())
-      }
-    })
-    .catch((error) => {
-      // Added error handling
-      console.log("App :: useEffect :: getCurrentUser :: error", error)
-      dispatch(logout())
-    })
-    .finally(() => setLoading(false))
-  }, [dispatch]) // Added dispatch to dependency array
-
-  // Show loading state
-  if (loading) {
-    return (
-      <div className='flex items-center justify-center min-h-screen bg-gray-400'>
-        <div className='text-center'>
-          <div className='mb-4 text-2xl font-bold text-white'>Loading...</div>
-          <div className='w-12 h-12 mx-auto border-b-2 border-white rounded-full animate-spin'></div>
-        </div>
-      </div>
-    )
-  }
-  
-  return (
-    <div className='flex flex-wrap content-between min-h-screen bg-gray-400'>
-      <div className='block w-full'>
-        <Header />
-        <main>
-          <Outlet />
-        </main>
-        <Footer />
-      </div>
-    </div>
-  )
+function RoleGate({ role }) {
+  const { currentUser } = useAttendance()
+  const location = useLocation()
+  if (!currentUser) return <Navigate to="/login" replace state={{ from: location.pathname }} />
+  if (currentUser.role !== role) return <Navigate to={`/${currentUser.role}/overview`} replace />
+  return <Outlet />
 }
 
-export default App
+function HomeRedirect() {
+  const { currentUser } = useAttendance()
+  return <Navigate to={currentUser ? `/${currentUser.role}/overview` : "/login"} replace />
+}
+
+export default function App() {
+  return <Routes>
+    <Route path="/" element={<HomeRedirect />} />
+    <Route path="/login" element={<DemoLogin />} />
+    <Route element={<RoleGate role="student" />}><Route path="/student" element={<DashboardLayout />}><Route index element={<Navigate to="overview" replace />} /><Route path="overview" element={<StudentOverview />} /><Route path="history" element={<StudentHistory />} /><Route path="corrections" element={<StudentCorrections />} /></Route></Route>
+    <Route element={<RoleGate role="teacher" />}><Route path="/teacher" element={<DashboardLayout />}><Route index element={<Navigate to="overview" replace />} /><Route path="overview" element={<TeacherAttendance />} /><Route path="requests" element={<TeacherRequests />} /><Route path="report" element={<TeacherReport />} /></Route></Route>
+    <Route element={<RoleGate role="admin" />}><Route path="/admin" element={<DashboardLayout />}><Route index element={<Navigate to="overview" replace />} /><Route path="overview" element={<AdminOverview />} /><Route path="manage" element={<AdminManage />} /><Route path="records" element={<AdminRecords />} /><Route path="low-attendance" element={<AdminLowAttendance />} /><Route path="audit" element={<AdminAudit />} /></Route></Route>
+    <Route path="*" element={<HomeRedirect />} />
+  </Routes>
+}
