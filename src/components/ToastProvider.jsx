@@ -17,10 +17,10 @@ export function ToastProvider({ children }) {
     setToasts((current) => current.filter((toast) => toast.id !== id))
   }, [])
 
-  const showToast = useCallback((message, type = "success") => {
+  const showToast = useCallback((message, type = "success", action = null) => {
     const id = `${Date.now()}-${Math.random()}`
-    setToasts((current) => [...current.slice(-3), { id, message, type }])
-    timers.current.set(id, window.setTimeout(() => dismissToast(id), 4800))
+    setToasts((current) => [...current.slice(-3), { id, message, type, action }])
+    timers.current.set(id, window.setTimeout(() => dismissToast(id), 7000))
   }, [dismissToast])
 
   useEffect(() => () => {
@@ -36,7 +36,7 @@ export function ToastProvider({ children }) {
         const Icon = kind.icon
         return <div key={toast.id} className={`toast toast-${toast.type}`} role={toast.type === "danger" ? "alert" : "status"} aria-live={toast.type === "danger" ? "assertive" : "polite"}>
           <Icon className="toast-icon" size={21} aria-hidden="true" />
-          <div className="toast-copy"><strong>{kind.label}</strong><span>{toast.message}</span></div>
+          <div className="toast-copy"><strong>{kind.label}</strong><span>{toast.message}</span>{toast.action && <button className="toast-action" type="button" onClick={() => { toast.action.onClick(); dismissToast(toast.id) }}>{toast.action.label}</button>}</div>
           <button className="toast-dismiss" type="button" onClick={() => dismissToast(toast.id)} aria-label="Dismiss notification"><X size={17} /></button>
         </div>
       })}

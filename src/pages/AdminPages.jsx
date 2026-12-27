@@ -79,12 +79,12 @@ export function AdminManage() {
     const ownedCourseIds = user.role === "teacher" ? data.courses.filter((course) => course.teacherId === user.id).map((course) => course.id) : []
     const removedCourseIds = new Set(ownedCourseIds)
     setData((current) => ({ ...current, users: current.users.filter((item) => item.id !== user.id).map((item) => ({ ...item, courseIds: item.courseIds.filter((id) => !removedCourseIds.has(id) && id !== user.id) })), courses: current.courses.filter((course) => !removedCourseIds.has(course.id)).map((course) => ({ ...course, studentIds: course.studentIds.filter((id) => id !== user.id) })), records: current.records.filter((record) => record.studentId !== user.id && !removedCourseIds.has(record.courseId)), requests: current.requests.filter((request) => request.studentId !== user.id && !removedCourseIds.has(request.courseId)), audit: [{ id: `a-${Date.now()}`, date: new Date().toISOString(), actorId: currentUser.id, action: "Removed user", detail: `${user.name} · ${user.role}` }, ...current.audit] }))
-    showToast(`${user.name} and related demo records were removed.`, "danger")
+    showToast(`${user.name} and related demo records were removed.`, "danger", { label: "Undo", onClick: () => setData(data) })
   }
   const removeCourse = (course) => {
     if (!window.confirm(`Remove ${course.code} and its attendance records?`)) return
     setData((current) => ({ ...current, courses: current.courses.filter((item) => item.id !== course.id), users: current.users.map((user) => ({ ...user, courseIds: user.courseIds.filter((id) => id !== course.id) })), records: current.records.filter((record) => record.courseId !== course.id), requests: current.requests.filter((request) => request.courseId !== course.id), audit: [{ id: `a-${Date.now()}`, date: new Date().toISOString(), actorId: currentUser.id, action: "Removed course", detail: `${course.code} · ${course.name}` }, ...current.audit] }))
-    showToast(`${course.code} and its records were removed.`, "danger")
+    showToast(`${course.code} and its records were removed.`, "danger", { label: "Undo", onClick: () => setData(data) })
   }
   const toggleStudent = (id) => setSelectedStudents((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id])
 
